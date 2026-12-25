@@ -1,0 +1,8 @@
+node_modules/
+dist/
+reference/
+verify_out/
+.vercel/
+.DS_Store
+*.log
+__pycache__/

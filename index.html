@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>花見 HANAMI — The afternoon we kept</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Live subtle top-left corner status (minimal, only during walking) -->
+    <div id="hud-corner" class="hidden">
+      <div id="location-pill"></div>
+      <div id="hud-hint-keys">
+        <span><kbd>WASD</kbd> Walk</span>
+        <span><kbd>Shift</kbd> Fast</span>
+        <span><kbd>E</kbd> Use</span>
+        <span><kbd>F</kbd> Camera</span>
+        <span><kbd>J</kbd> Album</span>
+        <span><kbd>Esc</kbd> Menu</span>
+      </div>
+    </div>
+
+    <!-- Bottom-center sound caption & subtitle area -->
+    <div id="caption-layer" class="hidden">
+      <div id="dialogue-line" class="hidden"></div>
+      <div id="sound-caption" class="hidden"></div>
+    </div>
+
+    <!-- Subtle center dot + contextual interact prompt -->
+    <div id="reticle" class="hidden"></div>
+    <div id="interact-prompt" class="hidden">
+      <kbd id="interact-key">E</kbd>
+      <span id="interact-text"></span>
+    </div>
+
+    <!-- Brief memory toast / status notice -->
+    <div id="toast" class="hidden"></div>
+
+    <!-- Brew step prompt overlay -->
+    <div id="brew-hud" class="hidden">
+      <div id="brew-step-card">
+        <div id="brew-step-title"></div>
+        <div id="brew-step-sub"></div>
+        <div id="brew-progress-wrap" class="hidden">
+          <div id="brew-progress-bar"></div>
+        </div>
+        <div id="brew-actions">
+          <button id="brew-action-btn" class="btn btn-primary"></button>
+          <button id="brew-cancel-btn" class="btn btn-cream">Leave counter</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Postcard inspect HUD -->
+    <div id="inspect-hud" class="hidden">
+      <div id="inspect-card">
+        <div id="inspect-title"></div>
+        <div id="inspect-price"></div>
+        <div id="inspect-desc"></div>
+        <div id="inspect-actions">
+          <button id="inspect-flip-btn" class="btn btn-cream">Turn it over</button>
+          <button id="inspect-buy-btn" class="btn btn-primary">Buy</button>
+          <button id="inspect-close-btn" class="btn btn-cream">Put back</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 35mm Camera viewfinder overlay -->
+    <div id="camera-overlay" class="hidden">
+      <div class="cam-frame">
+        <div class="cam-corner tl"></div>
+        <div class="cam-corner tr"></div>
+        <div class="cam-corner bl"></div>
+        <div class="cam-corner br"></div>
+        <div class="cam-grid-h h1"></div>
+        <div class="cam-grid-h h2"></div>
+        <div class="cam-grid-v v1"></div>
+        <div class="cam-grid-v v2"></div>
+        <div class="cam-af-box"></div>
+      </div>
+      <div id="cam-bar">
+        <span id="cam-place">Harunagi crossing</span>
+        <span id="cam-focal">35 mm</span>
+        <span id="cam-ev">+0.0 EV</span>
+        <span id="cam-hint">Scroll zoom · Q/Z EV · Click/Space shutter · F exit</span>
+      </div>
+      <button id="cam-shutter-btn" class="btn btn-primary">Take photo</button>
+    </div>
+    <div id="shutter-flash" class="hidden"></div>
+
+    <!-- Title / Pause Menu Overlay -->
+    <div id="title-overlay">
+      <div id="title-scrim"></div>
+      <div id="title-stack">
+        <div id="title-jp">花見</div>
+        <div id="title-en">HANAMI</div>
+        <div id="title-sub">The afternoon we kept</div>
+        <div id="title-buttons">
+          <button id="btn-begin" class="menu-btn primary">Begin the afternoon</button>
+          <button id="btn-settings" class="menu-btn cream">Settings</button>
+          <button id="btn-controls" class="menu-btn cream">Controls</button>
+          <button id="btn-album-menu" class="menu-btn cream">Photo album</button>
+        </div>
+        <div id="title-meta">Harunagi-chō, Seto Inland Sea · 5 April, afternoon</div>
+      </div>
+    </div>
+
+    <!-- Settings Panel -->
+    <div id="settings-modal" class="modal hidden">
+      <div class="modal-card settings-card">
+        <div class="modal-head">
+          <h2>Settings</h2>
+          <span class="modal-sub">Harunagi-chō · Preferences</span>
+        </div>
+        <div class="settings-grid">
+          <div class="settings-col">
+            <h3>Sound</h3>
+            <label class="s-row"><span>Master</span><input id="s-master" type="range" min="0" max="100" value="85" /><em id="v-master">85%</em></label>
+            <label class="s-row"><span>Ambience</span><input id="s-ambience" type="range" min="0" max="100" value="100" /><em id="v-ambience">100%</em></label>
+            <label class="s-row"><span>Music</span><input id="s-music" type="range" min="0" max="100" value="70" /><em id="v-music">70%</em></label>
+            <label class="s-row"><span>Effects</span><input id="s-effects" type="range" min="0" max="100" value="100" /><em id="v-effects">100%</em></label>
+
+            <h3 class="mt">Language and text</h3>
+            <div class="s-row"><span>Japanese interface</span><button id="s-jp-ui" class="pill-toggle">Off</button></div>
+            <div class="s-row"><span>Sound captions</span><button id="s-captions" class="pill-toggle on">On</button></div>
+            <div class="s-row"><span>Subtitles</span><button id="s-subtitles" class="pill-toggle on">On</button></div>
+            <div class="s-row"><span>Show corner keys</span><button id="s-show-hud" class="pill-toggle on">On</button></div>
+          </div>
+
+          <div class="settings-col">
+            <h3>Comfort</h3>
+            <label class="s-row"><span>Field of view</span><input id="s-fov" type="range" min="55" max="95" value="68" /><em id="v-fov">68°</em></label>
+            <label class="s-row"><span>Look speed</span><input id="s-look" type="range" min="20" max="120" value="60" /><em id="v-look">60%</em></label>
+            <label class="s-row"><span>Head movement</span><input id="s-bob" type="range" min="0" max="100" value="45" /><em id="v-bob">45%</em></label>
+            <div class="s-row"><span>Invert vertical look</span><button id="s-invert-y" class="pill-toggle">Off</button></div>
+            <div class="s-row"><span>Reduced motion</span><button id="s-reduced" class="pill-toggle">Off</button></div>
+
+            <h3 class="mt">Picture</h3>
+            <div class="s-row">
+              <span>Quality</span>
+              <select id="s-quality" class="s-select">
+                <option value="low">Smooth (Fast)</option>
+                <option value="medium" selected>Balanced</option>
+                <option value="high">High</option>
+                <option value="best">Best (Ultra)</option>
+              </select>
+            </div>
+            <label class="s-row"><span>Brightness</span><input id="s-bright" type="range" min="80" max="130" value="103" /><em id="v-bright">103%</em></label>
+            <div class="s-row"><span>Distant haze</span><button id="s-fog" class="pill-toggle on">On</button></div>
+            <div class="s-row"><span>Falling petals</span><button id="s-petals" class="pill-toggle on">On</button></div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button id="settings-done" class="btn btn-primary">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controls Modal -->
+    <div id="controls-modal" class="modal hidden">
+      <div class="modal-card controls-card">
+        <div class="modal-head">
+          <h2>Controls</h2>
+          <span class="modal-sub">Slow exploration · No timers</span>
+        </div>
+        <div class="controls-list">
+          <div><kbd>W A S D</kbd> / Arrows</div><span>Walk through Harunagi-chō</span>
+          <div><kbd>Shift</kbd></div><span>Walk briskly</span>
+          <div>Mouse / Drag</div><span>Look around freely</span>
+          <div><kbd>E</kbd></div><span>Open doors, order coffee, pick up postcards, pet the cat, buy drinks</span>
+          <div><kbd>F</kbd></div><span>Toggle 35mm film camera (Scroll zoom, Q/Z exposure, Click/Space snap)</span>
+          <div><kbd>J</kbd></div><span>Open photo album & captions</span>
+          <div><kbd>1</kbd>–<kbd>6</kbd></div><span>Quick travel spots (Crossing, Kissa Shione, Postcard shop, Overlook, Harbour, Cat wall)</span>
+          <div><kbd>Esc</kbd></div><span>Menu / Pause</span>
+        </div>
+        <div class="modal-foot">
+          <button id="controls-done" class="btn btn-primary">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cafe Order Menu (お品書き / Kissa Shione) -->
+    <div id="cafe-modal" class="modal hidden">
+      <div class="modal-card cafe-card">
+        <div class="cafe-head">
+          <div>
+            <h2>お品書き</h2>
+          </div>
+          <div class="cafe-brand">Kissa Shione</div>
+        </div>
+        <div class="cafe-items">
+          <div class="cafe-item selected" data-item="coffee">
+            <div class="radio-box"><span class="radio-dot"></span></div>
+            <div class="cafe-info">
+              <strong>ブレンドコーヒー</strong>
+              <small>Blend coffee</small>
+              <div class="cafe-opts">
+                <div class="opt-row"><span>With milk</span><button id="opt-milk" class="pill-toggle small">Off</button></div>
+                <div class="opt-row"><span>Brew it with the owner</span><button id="opt-brew" class="pill-toggle small on">On</button></div>
+              </div>
+            </div>
+            <div class="cafe-price">¥ 550</div>
+          </div>
+          <div class="cafe-item" data-item="toast">
+            <div class="radio-box"><span class="radio-dot"></span></div>
+            <div class="cafe-info">
+              <strong>厚切りトースト</strong>
+              <small>Thick buttered toast</small>
+            </div>
+            <div class="cafe-price">¥ 350</div>
+          </div>
+          <div class="cafe-item" data-item="soda">
+            <div class="radio-box"><span class="radio-dot"></span></div>
+            <div class="cafe-info">
+              <strong>レモンソーダ</strong>
+              <small>Setouchi lemon soda</small>
+            </div>
+            <div class="cafe-price">¥ 450</div>
+          </div>
+        </div>
+        <div class="cafe-totals">
+          <div class="total-line"><span>Total, tax included</span><strong id="cafe-total">¥ 550</strong></div>
+          <div class="wallet-line">Wallet <span id="cafe-wallet">¥ 3,000</span></div>
+        </div>
+        <div class="modal-foot two">
+          <button id="cafe-close" class="btn btn-cream">Close</button>
+          <button id="cafe-order" class="btn btn-primary">Order</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Photo Album Modal -->
+    <div id="album-modal" class="modal hidden">
+      <div class="modal-card album-card">
+        <div id="album-grid-view">
+          <div class="modal-head">
+            <h2>Photo album</h2>
+            <span class="modal-sub" id="album-count">0 kept photographs</span>
+          </div>
+          <div id="album-grid"></div>
+          <div class="modal-foot two">
+            <button id="album-clear" class="btn btn-cream">Clear all</button>
+            <button id="album-close" class="btn btn-primary">Back</button>
+          </div>
+        </div>
+        <div id="album-detail-view" class="hidden">
+          <img id="album-detail-img" alt="Captured photograph" />
+          <div id="album-detail-meta"></div>
+          <input id="album-caption-input" type="text" placeholder="A caption" maxlength="80" />
+          <div class="modal-foot two">
+            <button id="album-download-btn" class="btn btn-cream">Save image</button>
+            <button id="album-back-btn" class="btn btn-primary">Back</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading screen -->
+    <div id="loading-screen">
+      <div class="load-inner">
+        <div class="load-jp">春凪町</div>
+        <div class="load-en">Building Harunagi-chō…</div>
+        <div class="load-bar"><div id="load-bar-fill"></div></div>
+        <div id="load-status">Preparing morning-after-rain sky and textures</div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
