@@ -2,6 +2,8 @@
 
 Interactive 3D coastal Japanese town built with **Three.js (WebGL2)** and **Vite**, featuring rigged **Microsoft Rocketbox** GLB humans, **Poly Haven** 1K CC0 PBR textures, real HDRI sky reflections, an enterable coffee house & stationery shop, a 7-state railway crossing, a working 35mm film camera, and procedural Web Audio soundscapes.
 
+**Live Playable Demo:** https://hanami-harunagi-3d.vercel.app
+
 ![Harunagi Crossing with green-cream Railcar #22, sakura blossoms, and cyclist](./screenshots/03_crossing_train.png)
 
 ## Features

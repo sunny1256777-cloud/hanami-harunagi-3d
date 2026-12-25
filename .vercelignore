@@ -1,0 +1,7 @@
+reference/
+verify_out/
+node_modules/
+dist/
+screenshots/
+scripts/
+.git/
