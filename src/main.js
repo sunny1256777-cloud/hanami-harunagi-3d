@@ -22,7 +22,7 @@ import { buildInteriors } from "./world/interiors.js";
 import { buildFoliageAndLife } from "./world/foliageAndLife.js";
 import { HanamiAudio } from "./audio.js";
 import { HanamiInteractions } from "./interactions.js";
-import { POSTCARD_DEFS, whenAssetsLoaded } from "./textures.js";
+import { POSTCARD_DEFS, whenAssetsLoaded, setAssetProgressListener } from "./textures.js";
 
 // Global model loading registry so glb-cast's GLTFLoader promises integrate seamlessly with window.__hanami.whenLoaded
 const _modelPromises = [];
@@ -683,8 +683,14 @@ window.__hanami = {
   },
 };
 
-// Fade loading screen cleanly once real textures, HDRI & GLB models arrive (capped at 4.5s safety)
+// Hold loading screen cleanly with live progress until ALL real PBR textures, HDRI & Rocketbox GLB humans finish
+// (prevents showing grey capsule placeholders or flat walls on slow internet connections; 60s safety net)
 let loadedDone = false;
+setAssetProgressListener((done, total) => {
+  if (loadedDone || total === 0) return;
+  const pct = Math.min(99, Math.round(12 + (done / total) * 86));
+  setLoad(pct, `Loading real PBR textures & 3D humans (${done}/${total})…`);
+});
 const finishLoad = () => {
   if (loadedDone) return;
   loadedDone = true;
@@ -695,6 +701,6 @@ const finishLoad = () => {
   }, 220);
 };
 getAssetsReady().then(finishLoad);
-setTimeout(finishLoad, 4500);
+setTimeout(finishLoad, 60000);
 
 animate();

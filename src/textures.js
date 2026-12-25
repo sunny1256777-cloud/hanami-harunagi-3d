@@ -2,8 +2,24 @@
 import * as THREE from "three";
 
 const pendingAssetPromises = [];
+let _assetTotal = 0;
+let _assetDone = 0;
+let _progressCb = null;
+export function setAssetProgressListener(cb) {
+  _progressCb = cb;
+  if (_progressCb) _progressCb(_assetDone, _assetTotal);
+}
 export function registerAssetPromise(p) {
-  if (p && typeof p.then === "function") pendingAssetPromises.push(p);
+  if (p && typeof p.then === "function") {
+    pendingAssetPromises.push(p);
+    _assetTotal++;
+    if (_progressCb) _progressCb(_assetDone, _assetTotal);
+    const mark = () => {
+      _assetDone++;
+      if (_progressCb) _progressCb(_assetDone, _assetTotal);
+    };
+    p.then(mark, mark);
+  }
   return p;
 }
 export function whenAssetsLoaded() {
